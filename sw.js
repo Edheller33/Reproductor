@@ -1,9 +1,10 @@
-const CACHE = 'sonic-player-v4';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', e => {
-  const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || u.origin !== location.origin || /\.(mp3|wav|ogg|m4a)$/i.test(u.pathname) || r.headers.has('range') || u.pathname.endsWith('playlist.json')) return;
-  e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); } return res; }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
+/* Service Worker mínimo de EAMR Player.
+   Solo permite que el navegador ofrezca instalar la app. No guarda archivos ni toca los .mp3 (la música sigue yendo directo a la red). */
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (_) {}
+    await self.clients.claim();
+  })());
 });
+self.addEventListener('fetch', () => { /* sin respondWith: todo pasa directo a la red */ });
